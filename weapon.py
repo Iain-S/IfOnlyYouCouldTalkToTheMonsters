@@ -3,7 +3,8 @@ import math
 import pygame as pg
 from doomsettings import (SOUNDS, H_WIDTH, HEIGHT, SCALE, PLAYER_STEP_FREQUENCY,
                            WEAPON_BOB_X_AMPLITUDE, WEAPON_BOB_Y_AMPLITUDE,
-                           WEAPON_Y_OFFSETS, WEAPON_AMMO_TYPE, AUTO_FIRE_WEAPONS)
+                           WEAPON_Y_OFFSETS, WEAPON_AMMO_TYPE, AUTO_FIRE_WEAPONS,
+                           FLASH_OVER_IDLE_WEAPONS)
 from sounds import SoundEffect
 
 class Weapon:
@@ -93,9 +94,17 @@ class Weapon:
             self.set_sprites([sprite_name])
         if self.shooting:
             flash_sprites = self.muzzle_flash_sprites[self.current_weapon]
+            flash_over_idle = self.current_weapon in FLASH_OVER_IDLE_WEAPONS
             if self.frame_counter >= len(flash_sprites):
                 self.shooting = False
                 self.reloading = True
+                if flash_over_idle:
+                    # recoil frames weren't shown during the flash, so play them all
+                    self.frame_counter = 0
+            elif flash_over_idle:
+                base_sprite_name = f"{self.sprite_bases[self.current_weapon]}GA0"
+                flash_sprite_name = flash_sprites[self.frame_counter]
+                self.set_sprites([base_sprite_name, flash_sprite_name])
             else:
                 wsp = self.weapon_sprites[self.current_weapon]
                 base_sprite_name = wsp[self.frame_counter % max(1, len(wsp))]
